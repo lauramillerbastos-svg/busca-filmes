@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criptografia de texto</title>
+<style>
+  :root { --bg:#f3f5f8; --card:#fff; --ink:#14213d; --muted:#5b6578; --line:#d5dbe5; --accent:#0b5cab; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 24px; color: var(--muted); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+  h2 { font-size: 1.1rem; margin: 0 0 14px; }
+  label { display:block; font-weight:600; margin: 12px 0 6px; font-size:.92rem; }
+  textarea, input { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:6px; font: inherit; color: inherit; background:#fff; }
+  textarea { min-height: 96px; resize: vertical; }
+  textarea:focus, input:focus, button:focus-visible { outline: 3px solid #9cc3ec; border-color: var(--accent); }
+  .out { background:#eef3f9; }
+  .row { display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:9px 16px; font: inherit; font-weight:600; cursor:pointer; }
+  button.sec { background:#e2e8f1; color:var(--ink); }
+  small { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Criptografia de texto</h1>
+  <p class="sub">Cifra de César com chave definida por você.</p>
+
+  <section>
+    <h2>Criptografar</h2>
+    <label for="texto">Texto</label>
+    <textarea id="texto" placeholder="Digite o texto a ser cifrado"></textarea>
+
+    <label for="cifra">Cifra (máximo 20 caracteres)</label>
+    <input id="cifra" maxlength="20" placeholder="Ex.: minhaCifra123">
+    <small>A mesma cifra é necessária para descriptografar.</small>
+
+    <label for="cifrado">Texto cifrado</label>
+    <textarea id="cifrado" class="out" readonly></textarea>
+    <div class="row">
+      <button id="btnCopiar" class="sec" type="button">Copiar texto cifrado</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Descriptografar</h2>
+    <label for="colado">Cole o texto cifrado aqui</label>
+    <textarea id="colado" placeholder="Cole o texto cifrado"></textarea>
+
+    <label for="descifrado">Texto descifrado</label>
+    <textarea id="descifrado" class="out" readonly></textarea>
+  </section>
+</main>
+
+<script>
+  // Alfabeto usado na cifra: letras (com acentos), números, pontuação e espaço.
+  // Caracteres fora dele (ex.: quebra de linha, emojis) são mantidos como estão.
+  const ALFABETO =
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" +
+    "áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ" +
+    "0123456789 .,;:!?-_'\"()[]{}@#$%&*+=/\\<>|~^`";
+
+  // Transforma a cifra (texto) em um deslocamento numérico.
+  // Soma o código de cada caractere (ponderado pela posição) e usa o resto da divisão.
+  function calcularDeslocamento(cifra) {
+    let soma = 0;
+    for (let i = 0; i < cifra.length; i++) {
+      soma += cifra.charCodeAt(i) * (i + 1);
+    }
+    const n = ALFABETO.length;
+    const desloc = soma % n;
+    return desloc === 0 ? 1 : desloc; // evita deslocamento 0 (texto não mudaria)
+  }
+
+  function cifrar(texto, cifra, direcao) {
+    const n = ALFABETO.length;
+    const desloc = calcularDeslocamento(cifra) * direcao;
+    let resultado = "";
+    for (const ch of texto) {
+      const pos = ALFABETO.indexOf(ch);
+      if (pos === -1) {
+        resultado += ch;
+      } else {
+        resultado += ALFABETO[(((pos + desloc) % n) + n) % n];
+      }
+    }
+    return resultado;
+  }
+
+  const $ = (id) => document.getElementById(id);
+
+  function atualizar() {
+    const cifra = $("cifra").value;
+    if (!cifra) {
+      $("cifrado").value = "";
+      $("descifrado").value = "";
+      return;
+    }
+    $("cifrado").value = cifrar($("texto").value, cifra, +1);
+    $("descifrado").value = cifrar($("colado").value, cifra, -1);
+  }
+
+  ["texto", "cifra", "colado"].forEach((id) => $(id).addEventListener("input", atualizar));
+
+  $("btnCopiar").addEventListener("click", async () => {
+    const valor = $("cifrado").value;
+    if (!valor) return;
+    try {
+      await navigator.clipboard.writeText(valor);
+      $("btnCopiar").textContent = "Copiado!";
+    } catch {
+      $("cifrado").select();
+      document.execCommand("copy");
+      $("btnCopiar").textContent = "Copiado!";
+    }
+    setTimeout(() => ($("btnCopiar").textContent = "Copiar texto cifrado"), 1500);
+  });
+</script>
+</body>
+</html>
